@@ -33,7 +33,7 @@
       </header>
       <nav class="menubar" aria-label="Application">
         <button id="open-menu"><u>O</u>pen recording…</button
-        ><button id="help-menu"><u>H</u>elp</button
+        ><button id="queue-menu">Queue…</button><button id="help-menu"><u>H</u>elp</button
         ><span class="local-indicator"><i></i> LOCAL ONLY</span>
       </nav>
       <div class="content">
@@ -57,11 +57,11 @@
           <span class="file-icon" aria-hidden="true">♫</span>
           <h2 id="drop-title">Your next good take starts here.</h2>
           <p id="drop-detail">
-            Drop a recording, or choose one from your computer.
+            Drop one recording to preview, or several to queue for cleanup.
           </p>
           <button id="browse" class="button">Choose audio…</button>
           <input
-            id="file-input"
+            id="file-input" multiple
             type="file"
             accept=".wav,.mp3,.flac,.m4a,.ogg,.aif,.aiff"
             hidden
@@ -156,11 +156,21 @@
       </div>
       <footer class="statusbar">
         <span><i id="status-led"></i> <span id="status">Connecting…</span></span
-        ><span id="profile">STUDIO</span><span>v2.1.0</span
+        ><span id="profile">STUDIO</span><span>v2.1.1</span
         ><span class="grip" aria-hidden="true">◢</span>
       </footer>
     </main>
     <p class="desktop-footer">MADE FOR THE VOICE. KEPT ON YOUR COMPUTER.</p>
+    <dialog id="queue-dialog" aria-labelledby="queue-title">
+      <header class="titlebar"><span id="queue-title">Restore queue</span><button id="close-queue" aria-label="Close queue">×</button></header>
+      <section class="dialog-body">
+        <button id="queue-add" class="button">Add clips…</button>
+        <input type="file" id="queue-input" accept=".wav,.mp3,.flac,.m4a,.ogg,.aif,.aiff" multiple hidden />
+        <p id="queue-message" role="status">Clips start automatically, one at a time.</p>
+        <ul id="queue-errors" role="alert"></ul>
+        <ol id="queue-list"></ol>
+      </section>
+    </dialog>
     <dialog id="about">
       <div class="titlebar">
         <span>About Bedroom ReStore</span

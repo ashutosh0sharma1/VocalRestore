@@ -18,6 +18,10 @@ Bedroom ReStore turns an isolated vocal recording into a cleaned take using a fi
 
 <p align="center"><img src="docs/interface.jpg" alt="The real Restore interface: a cream retro window on a teal desktop, with a Choose audio button and a fixed vocal cleanup workflow." width="650"><br><sub>Browser interface from v2.0.1. The desktop edition uses the retro panel as its main window.</sub></p>
 
+## Bulk restore
+
+Drop several clips together or use **Queue → Add clips**. Restore processes one recording at a time and continues past failed clips. Open a completed item from Queue to compare or save its WAV or MP3. Waiting clips can be removed or picked up after a restart.
+
 ## Why Restore?
 
 Vocal cleanup usually means assembling several tools and repeating the same decisions for each take. Restore shares that integration: model selection, stage order, voice-protection logic, plugin hosting, export settings and a small interface to run it again.

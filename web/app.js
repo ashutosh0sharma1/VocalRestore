@@ -346,7 +346,7 @@ for (const id of ["browse", "replace", "open-menu", "new-file"])
       $("file-input").click();
   });
 $("file-input").addEventListener("change", (e) => {
-  choose(e.target.files[0]);
+  selectFiles(Array.from(e.target.files));
   e.target.value = "";
 });
 for (const name of ["dragenter", "dragover"])
@@ -362,8 +362,95 @@ for (const name of ["dragleave", "drop"])
 document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => {
   e.preventDefault();
-  if (e.dataTransfer.files.length > 1) return fail("Drop one recording at a time.");
-  choose(e.dataTransfer.files[0]);
+  selectFiles(Array.from(e.dataTransfer.files));
+});
+let queueTimer, queueSignature, addingClips = false;
+const queueDialog = $("queue-dialog");
+function selectFiles(files) {
+  if (files.length > 1 || queueDialog.open) addBatch(files);
+  else choose(files[0]);
+}
+async function refreshQueue() {
+  const rows = await api("/api/queue");
+  const signature = JSON.stringify(rows);
+  if (queueSignature === signature) return;
+  queueSignature = signature;
+  $("queue-list").replaceChildren(...rows.map((row) => {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = row.name;
+    const status = document.createElement("small");
+    status.textContent = row.status;
+    li.append(name, status);
+    const button = document.createElement("button");
+    const waiting = row.status === "queued";
+    button.textContent = waiting ? "Remove" : "Open";
+    button.disabled = row.status === "uploading";
+    button.addEventListener("click", async () => {
+      if (waiting) {
+        try {
+          await api("/api/jobs/" + row.id + "/remove", {method: "POST"});
+          await refreshQueue();
+        } catch (error) { $("queue-message").textContent = error.message; }
+      } else {
+        queueDialog.close();
+        await openJob(row.id);
+      }
+    });
+    li.append(button);
+    return li;
+  }));
+}
+function showQueue() {
+  if (queueDialog.open) return true;
+  if (!session || !session.queue_enabled) {
+    fail("Let the current cleanup finish, then quit and reopen Restore to enable the queue.");
+    return false;
+  }
+  queueDialog.showModal();
+  async function update() {
+    try { await refreshQueue(); }
+    catch (error) { $("queue-message").textContent = error.message; }
+    if (queueDialog.open) queueTimer = setTimeout(update, 1800);
+  }
+  update();
+  return true;
+}
+async function addBatch(files) {
+  if (!files.length || addingClips) return;
+  if (!showQueue()) return;
+  addingClips = true;
+  $("queue-add").disabled = true;
+  $("queue-errors").replaceChildren();
+  let added = 0;
+  try {
+    for (const clip of files) {
+      $("queue-message").textContent = "Adding " + clip.name + "…";
+      try {
+        if (!clip.size || clip.size > 512 * 1024 * 1024) throw new Error("Choose a nonempty file up to 512 MB.");
+        await api("/api/jobs?queue=1&name=" + encodeURIComponent(clip.name), {
+          method: "POST", body: clip, headers: {"Content-Type": "application/octet-stream"}
+        });
+        added++;
+      } catch (error) {
+        const li = document.createElement("li");
+        li.textContent = clip.name + " — " + error.message;
+        $("queue-errors").append(li);
+      }
+    }
+    $("queue-message").textContent = added + " of " + files.length + " added. Open a finished clip to save it.";
+    await refreshQueue();
+    await loadSession(false);
+  } catch (error) { $("queue-message").textContent = error.message; }
+  finally { addingClips = false; $("queue-add").disabled = false; }
+}
+$("queue-menu").addEventListener("click", showQueue);
+$("close-queue").addEventListener("click", () => queueDialog.close());
+queueDialog.addEventListener("close", () => clearTimeout(queueTimer));
+$("queue-add").addEventListener("click", () => $("queue-input").click());
+$("queue-input").addEventListener("change", (e) => {
+  addBatch(Array.from(e.target.files));
+  e.target.value = "";
 });
 if (window.restoreDesktop && window.chrome?.webview) {
   document.documentElement.classList.add("native");

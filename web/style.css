@@ -781,3 +781,8 @@ code {
 @media (max-height: 640px) {
   .native .intro .eyebrow, .native .drop-zone .file-icon { display: none; }
 }
+
+#queue-list { list-style: none; padding: 0; max-height: 45vh; overflow: auto; }
+#queue-list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--edge); }
+#queue-list span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#queue-errors:empty { display: none; }

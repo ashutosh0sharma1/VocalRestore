@@ -1,6 +1,6 @@
 {
   "name": "restore-vocals",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "A small local vocal restoration app with a retro interface",
   "license": "GPL-3.0-only",

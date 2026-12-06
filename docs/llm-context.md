@@ -1,3 +1,7 @@
+# Bedroom ReStore 2.1.1
+
+Bulk restore accepts multiple files from the picker or a drop. The server persists waiting jobs and dispatches them in upload-completion order through the existing single-worker pipeline. Open a finished item from Queue for its exports. An interrupted running clip can be resumed separately.
+
 # Maintainer handoff
 
 Bedroom ReStore 2.1.0 adds the native Windows desktop host and a multi-resolution microphone icon embedded in the executable. Keep the executable filename stable for existing taskbar pins. Source and Windows bundles use the same external audio environment and configuration.

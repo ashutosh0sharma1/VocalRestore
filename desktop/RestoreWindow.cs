@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: System.Reflection.AssemblyTitle("Bedroom ReStore")]
 [assembly: System.Reflection.AssemblyProduct("Bedroom ReStore")]
 [assembly: System.Reflection.AssemblyDescription("Local vocal cleanup for home recordings")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.1.1.0")]
 
 internal sealed class RestoreWindow : Form {
     readonly WebView2 view = new WebView2();

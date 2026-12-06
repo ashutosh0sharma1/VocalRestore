@@ -238,3 +238,64 @@ def test_parent_watchdog_marks_job_interrupted(tmp_path):
     )
     assert process.returncode == 130
     assert read_json(tmp_path / "state.json")["status"] == "interrupted"
+
+def test_bulk_queue_lifecycle(server, monkeypatch):
+    _, jobs = server
+    headers = {"X-Restore-Token": jobs.token}
+    processes = []
+
+    class Worker:
+        def __init__(self, *args, **kwargs):
+            self.done = threading.Event()
+            processes.append(self)
+
+        def wait(self):
+            assert self.done.wait(10)
+            return 1
+
+    monkeypatch.setattr("restore.subprocess.Popen", Worker)
+
+    def upload(name):
+        code, body, _ = request(server, "/api/jobs?queue=1&name=" + name, "POST", b"audio", headers)
+        assert code == 202
+        return json.loads(body)["id"]
+
+    first, second, third = (upload("same.wav") for _ in range(3))
+    assert jobs.active == first and list(jobs.pending) == [second, third]
+    assert len(processes) == 1
+    assert request(server, f"/api/jobs/{second}/remove", "POST", b"", headers)[0] == 202
+    assert request(server, f"/api/jobs/{first}/remove", "POST", b"", headers)[0] == 409
+    processes[0].done.set()
+    for _ in range(200):
+        if jobs.active == third and len(processes) == 2:
+            break
+        time.sleep(.01)
+    assert jobs.status(first)["status"] == "failed"
+    assert jobs.status(second)["status"] == "cancelled"
+    assert jobs.active == third
+    state = read_json(jobs.directory(third) / "state.json")
+    state["status"] = "complete"
+    atomic_json(jobs.directory(third) / "state.json", state)
+    processes[1].done.set()
+    for _ in range(200):
+        if jobs.active is None:
+            break
+        time.sleep(.01)
+    assert jobs.active is None
+    code, body, _ = request(server, "/api/queue")
+    assert code == 200
+    assert [row["status"] for row in json.loads(body)] == ["failed", "cancelled", "complete"]
+
+
+def test_bulk_queue_restart(server):
+    _, jobs = server
+    jobs.reserve("active.wav")
+    waiting = []
+    for _ in range(10):
+        directory, ext = jobs.reserve("voice.wav", bulk=True)
+        (directory / ("upload" + ext)).write_bytes(b"clip")
+        jobs.received(directory, True)
+        waiting.append(directory.name)
+    restarted = Jobs(jobs.config, check=False)
+    assert list(restarted.pending) == waiting
+    assert len(restarted.recent(bulk=True)) == 10
